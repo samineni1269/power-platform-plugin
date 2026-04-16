@@ -48,3 +48,5 @@ ENV/
 Thumbs.db
 
 .playwright-mcp/
+.omx/
+.codex

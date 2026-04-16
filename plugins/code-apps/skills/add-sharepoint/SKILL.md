@@ -1,12 +1,11 @@
 ---
 name: add-sharepoint
 description: Adds SharePoint Online connector to a Power Apps code app. Use when reading lists, managing documents, or integrating with SharePoint sites. Can also create new SharePoint lists.
-user-invocable: true
-allowed-tools: Read, Edit, Write, Grep, Glob, Bash, LSP, TaskCreate, TaskUpdate, TaskList, TaskGet, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
-model: opus
 ---
 
-**📋 Shared Instructions: [shared-instructions.md](${CLAUDE_PLUGIN_ROOT}/shared/shared-instructions.md)** - Cross-cutting concerns.
+> **Plugin check**: Run `node "../../scripts/check-version.js"` from the plugin root — if it outputs a message, show it to the user before proceeding.
+
+**📋 Shared Instructions: [shared-instructions.md](../../shared/shared-instructions.md)** - Cross-cutting concerns.
 
 **References:**
 
@@ -15,6 +14,12 @@ model: opus
 - [list-management-reference.md](./references/list-management-reference.md) - Query, create, extend lists and columns
 
 # Add SharePoint
+
+## Codex Notes
+
+- Use `update_plan` to track the major workflow phases for this skill.
+- Ask the user directly in chat whenever the workflow needs clarification or approval.
+- Present plans in normal chat and get approval there instead of relying on legacy plan-mode wording.
 
 Two paths: **existing lists** (skip to Step 6) or **new lists** (full workflow).
 
@@ -26,7 +31,7 @@ Two paths: **existing lists** (skip to Step 6) or **new lists** (full workflow).
 
 ### Step 1: Check Memory Bank
 
-Check for `memory-bank.md` per [shared-instructions.md](${CLAUDE_PLUGIN_ROOT}/shared/shared-instructions.md).
+Check for `memory-bank.md` per [shared-instructions.md](../../shared/shared-instructions.md).
 
 ### Step 2: Plan
 
@@ -41,8 +46,8 @@ Ask the user:
 
 - Ask about the data they need and design an appropriate schema
 - Reuse existing lists when possible (don't duplicate)
-- Enter plan mode with `EnterPlanMode`, present the list designs with columns and types
-- Get approval with `ExitPlanMode`
+- Present the list designs in chat with columns and types
+- Get approval before continuing
 
 ### Step 3: Setup Graph API Auth (if creating lists)
 
@@ -68,7 +73,7 @@ $existingLists = Invoke-RestMethod -Uri "https://graph.microsoft.com/v1.0/sites/
 
 See [list-management-reference.md](./references/list-management-reference.md) for `Find-SimilarLists`, `Compare-ListSchemas`, and `Get-ListSchema` functions.
 
-Present findings to user with `AskUserQuestion`:
+Present findings to the user directly and confirm which path to take:
 
 - Lists that can be **reused** (already exist with matching columns)
 - Lists that need **extension** (exist but missing columns)
@@ -84,7 +89,7 @@ Get explicit confirmation before creating. Use safe functions from [list-managem
 
 ### Step 6: Get Connection ID
 
-Find the SharePoint Online connection ID (see [connector-reference.md](${CLAUDE_PLUGIN_ROOT}/shared/connector-reference.md)):
+Find the SharePoint Online connection ID (see [connector-reference.md](../../shared/connector-reference.md)):
 
 Run the `/list-connections` skill. Find the SharePoint Online connection in the output. If none exists, direct the user to create one using the environment-specific Connections URL — construct it from the active environment ID in context (from `power.config.json` or a prior step): `https://make.powerapps.com/environments/<environment-id>/connections` → **+ New connection** → search for the connector → Create.
 
@@ -173,7 +178,7 @@ const content = await SharePointOnlineService.GetFileContent({
 - Document library operations use folder/file IDs or server-relative URLs
 - Choice columns use **string values**, not integer picklist codes (unlike Dataverse)
 
-Use `Grep` to find specific methods in `src/generated/services/SharePointOnlineService.ts` (generated files can be very large -- see [connector-reference.md](${CLAUDE_PLUGIN_ROOT}/shared/connector-reference.md#inspecting-large-generated-files)).
+Use `Grep` to find specific methods in `src/generated/services/SharePointOnlineService.ts` (generated files can be very large -- see [connector-reference.md](../../shared/connector-reference.md#inspecting-large-generated-files)).
 
 ### Step 11: Build
 

@@ -1,12 +1,11 @@
 ---
 name: create-code-app
 description: Creates Power Apps code apps using React and Vite. Use when building code apps, scaffolding projects, or deploying to Power Platform.
-user-invocable: true
-allowed-tools: Read, Edit, Write, Grep, Glob, Bash, LSP, TaskCreate, TaskUpdate, TaskList, TaskGet, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
-model: opus
 ---
 
-**📋 Shared Instructions: [shared-instructions.md](${CLAUDE_PLUGIN_ROOT}/shared/shared-instructions.md)** - Cross-cutting concerns.
+> **Plugin check**: Run `node "../../scripts/check-version.js"` from the plugin root — if it outputs a message, show it to the user before proceeding.
+
+**📋 Shared Instructions: [shared-instructions.md](../../shared/shared-instructions.md)** - Cross-cutting concerns.
 
 **References:**
 
@@ -14,6 +13,13 @@ model: opus
 - [troubleshooting.md](./references/troubleshooting.md) - Common issues, npm scripts, resources
 
 # Create Power Apps Code App
+
+## Codex Notes
+
+- Use `update_plan` to track the major workflow phases for this skill.
+- Ask the user directly in chat whenever the workflow needs clarification or approval.
+- Treat `/add-*` references as the sibling skill workflows in this plugin.
+- Present implementation plans in normal chat and get approval there instead of relying on legacy plan-mode wording.
 
 ## Workflow
 
@@ -23,7 +29,7 @@ model: opus
 
 ### Step 0: Check Memory Bank
 
-Check for `memory-bank.md` per [shared-instructions.md](${CLAUDE_PLUGIN_ROOT}/shared/shared-instructions.md). Skip completed steps.
+Check for `memory-bank.md` per [shared-instructions.md](../../shared/shared-instructions.md). Skip completed steps.
 
 ### Step 1: Validate Prerequisites
 
@@ -74,13 +80,12 @@ Once you have their description:
 
 ### Step 3: Plan
 
-1. Enter plan mode with `EnterPlanMode`
-2. Design the full implementation approach:
+1. Summarize the full implementation approach in chat:
    - Which `/add-*` skills to run for data sources
    - App architecture: components, pages, state management
    - Feature list with priority order
-3. Present plan for approval, include `allowedPrompts` from [prerequisites-reference.md](./references/prerequisites-reference.md)
-4. Exit plan mode with `ExitPlanMode` when approved
+2. Present the plan for approval, including the `allowedPrompts` guidance from [prerequisites-reference.md](./references/prerequisites-reference.md)
+3. Revise if needed, then continue once approved
 
 ### Step 4: Auth & Select Environment
 
@@ -103,7 +108,7 @@ After clearing, there is no need to run `auth create`. The tool picks up the sys
 - **Environment matches user's target**: Confirm and proceed.
 - **On a different environment or no target set**: Run `pwsh -NoProfile -Command "pac env list"`, show up to 10 options, let the user pick, and run `pwsh -NoProfile -Command "pac env select --environment <id>"`.
 
-See [preferred-environment.md](${CLAUDE_PLUGIN_ROOT}/shared/preferred-environment.md) for details.
+See [preferred-environment.md](../../shared/preferred-environment.md) for details.
 
 **Critical:** Capture the environment ID for Step 7.
 
@@ -121,7 +126,7 @@ npm install
 
 **Notes:**
 
-- Use `--force` to overwrite if the directory already has files (e.g., `.claude` from a planning session)
+- Use `--force` to overwrite if the directory already has files (for example `.codex`, `.claude`, or other local planning artifacts)
 - If targeting an existing directory, use `.` as the folder name: `npx degit microsoft/PowerAppsCodeApps/templates/vite . --force`
 - If `npx degit` fails (network issues, npm not found), retry once, then ask the user to run manually
 
@@ -172,7 +177,7 @@ This ensures progress is saved even if the session ends unexpectedly.
 
 ### Step 8: Add Data Sources
 
-Invoke the `/add-*` skills identified in the plan (Step 3). Run each in sequence. **Pass context as arguments** so sub-skills skip redundant questions (project path, connector name, etc.):
+Run the sibling `add-*` skill workflows identified in the plan (Step 3), one at a time. **Pass context as arguments** so follow-on skill runs skip redundant questions (project path, connector name, etc.):
 
 | App needs to...                            | Invoke             |
 | ------------------------------------------ | ------------------ |
@@ -194,7 +199,7 @@ Each `/add-*` skill runs `npm run build` to catch errors. Do NOT deploy yet.
 
 **This is the core step.** Build the actual app features described in the plan from Step 3.
 
-1. **Review generated services**: Use `Grep` to find methods in generated service files (they can be very large -- see [connector-reference.md](${CLAUDE_PLUGIN_ROOT}/shared/connector-reference.md#inspecting-large-generated-files)). Do NOT read entire generated files.
+1. **Review generated services**: Use `Grep` to find methods in generated service files (they can be very large -- see [connector-reference.md](../../shared/connector-reference.md#inspecting-large-generated-files)). Do NOT read entire generated files.
 2. **Build components**: Create React components for each screen/feature in the plan
 3. **Connect data**: Wire components to generated services (use `*Service.getAll()`, `*Service.create()`, etc.)
 4. **Apply theme**: Use the user's theme preference (default: dark theme per development standards)
@@ -204,7 +209,7 @@ Each `/add-*` skill runs `npm run build` to catch errors. Do NOT deploy yet.
 **Key rules:**
 
 - Use generated services for all data access -- never use fetch/axios directly
-- Read [dataverse-reference.md](${CLAUDE_PLUGIN_ROOT}/skills/add-dataverse/references/dataverse-reference.md) if working with Dataverse (picklist fields, virtual fields, lookups have critical gotchas)
+- Read [dataverse-reference.md](../../skills/add-dataverse/references/dataverse-reference.md) if working with Dataverse (picklist fields, virtual fields, lookups have critical gotchas)
 - Remove unused imports before building (TS6133 strict mode)
 - Don't edit files in `src/generated/` unless fixing known issues
 

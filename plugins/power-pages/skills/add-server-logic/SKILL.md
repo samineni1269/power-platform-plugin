@@ -10,16 +10,20 @@ description: >
   requirements, fetching latest documentation, implementing the server logic code, configuring
   site settings, and deploying. Use this skill whenever the user mentions "server logic",
   "server-side code", or wants to move logic from the browser to the server in their Power Pages site.
-user-invocable: true
-allowed-tools: Read, Write, Edit, Bash, Grep, Glob, AskUserQuestion, Skill, Task, TaskCreate, TaskUpdate, TaskList, mcp__plugin_power-pages_microsoft-learn__microsoft_docs_search, mcp__plugin_power-pages_microsoft-learn__microsoft_code_sample_search, mcp__plugin_power-pages_microsoft-learn__microsoft_docs_fetch
-model: opus
 ---
 
-> **Plugin check**: Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-version.js"` — if it outputs a message, show it to the user before proceeding.
+> **Plugin check**: Run `node "../../scripts/check-version.js"` from the plugin root — if it outputs a message, show it to the user before proceeding.
 
 # Add Server Logic
 
 Create and manage one or more Power Pages Server Logic files — server-side JavaScript that runs securely on the Power Pages runtime, hidden from the browser and protected by web roles and table permissions. Server Logic enables secure external API integrations, Dataverse operations, and custom business logic without exposing sensitive code or credentials to the client.
+
+## Codex Notes
+
+- Use `update_plan` for phase tracking throughout this skill.
+- Ask the user directly in normal chat whenever the workflow needs clarification or approval.
+- Do the analysis in the main Codex agent wherever this skill mentions the `Task` tool, an explore agent, or an architect agent.
+- Treat `${CLAUDE_PLUGIN_ROOT}` references as paths rooted at `plugins/power-pages`.
 
 ## Core Principles
 
@@ -27,7 +31,7 @@ Create and manage one or more Power Pages Server Logic files — server-side Jav
 - **No browser APIs, no dependencies**: Server Logic runs in a sandboxed server environment with ECMAScript 2023 support. There is no `fetch`, `XMLHttpRequest`, `setTimeout`, or any DOM API. No npm packages are available.
 - **Five functions only**: A server logic file can only export these top-level functions: `get`, `post`, `put`, `patch`, `del`. The name `delete` is a reserved word in JavaScript and cannot be used.
 - **Always return a string**: Every function must return a string. Use `JSON.stringify()` when returning objects or arrays.
-- **Use TaskCreate/TaskUpdate**: Track all progress throughout all phases — create the todo list upfront with all phases before starting any work.
+- **Use `update_plan`**: Track all progress throughout all phases — create the plan upfront with all phases before starting any work.
 
 > **Prerequisites:**
 > - An existing Power Pages code site created
@@ -59,7 +63,7 @@ Create and manage one or more Power Pages Server Logic files — server-side Jav
 
 **Actions**:
 
-1. Create todo list with all 11 phases (see [Progress Tracking](#progress-tracking) table)
+1. Create a plan with all 11 phases (see [Progress Tracking](#progress-tracking) table)
 
 ### 1.1 Locate Project
 
@@ -73,13 +77,13 @@ Read `powerpages.config.json` to get the site name and configuration:
 
 ### 1.3 Detect Framework
 
-Read `package.json` to determine the frontend framework (React, Vue, Angular, or Astro). This is needed for Phase 8 (client-side integration guidance). See `${CLAUDE_PLUGIN_ROOT}/references/framework-conventions.md` for the full framework detection mapping.
+Read `package.json` to determine the frontend framework (React, Vue, Angular, or Astro). This is needed for Phase 8 (client-side integration guidance). See `../../references/framework-conventions.md` for the full framework detection mapping.
 
 ### 1.4 Explore Existing Server Logic and Frontend Code
 
-Use the **Explore agent** (via `Task` tool with `agent_type: "explore"`) to analyze the site for existing server logic patterns and frontend code that may call or need to call server logic endpoints.
+Analyze the site directly in the main Codex agent for existing server logic patterns and frontend code that may call or need to call server logic endpoints.
 
-**Prompt for the Explore agent:**
+Use this checklist while analyzing:
 
 > "Analyze this Power Pages code site for server logic context. Check:
 > 1. Does `.powerpages-site/server-logic/` exist? If yes, list all subdirectories and their .js files. Summarize what each server logic does (which functions it implements, what SDK features it uses). Also read the corresponding .serverlogic.yml files to check web role assignments.
@@ -92,7 +96,7 @@ Use the **Explore agent** (via `Task` tool with `agent_type: "explore"`) to anal
 > 8. For each existing server logic, assess whether it can be reused or safely extended for the requested capability instead of creating a brand-new server logic file. Call out any strong reuse candidates and explain why.
 > Report all findings so we can avoid duplicating work and match existing patterns."
 
-From the Explore agent's findings, note:
+From your findings, note:
 - **Existing server logic files** — what's already implemented, and which ones are candidates for reuse or extension
 - **Frontend calling patterns** — how the site makes API calls (match this pattern in Phase 9)
 - **Existing service/utility files** — reuse these when adding client-side integration
@@ -107,7 +111,7 @@ Look for the `.powerpages-site` folder:
 
 > "The `.powerpages-site` folder was not found. Server logic files are stored inside this folder, so the site must be deployed at least once before creating server logic. Would you like to deploy now?"
 
-Use `AskUserQuestion`:
+Ask the user directly:
 
 | Question | Options |
 |----------|---------|
@@ -186,7 +190,7 @@ Each entry includes: `name`, `displayName`, `description`, `type` (`action` or `
 
 If custom actions are found (`total > 0`), present a summary to the user grouped by binding type (unbound vs. entity-bound) and ask whether any should be used:
 
-Use `AskUserQuestion`:
+Ask the user directly:
 
 | Question | Options |
 |----------|---------|
@@ -200,7 +204,7 @@ If the user says **No**, skip to Phase 2.2.
 
 If the user says **Yes**, for each server logic item being created, ask which custom action (if any) it should wrap:
 
-Use `AskUserQuestion` for each server logic item:
+Ask the user directly for each server logic item:
 
 | Question | Context |
 |----------|---------|
@@ -252,7 +256,7 @@ These values will be used in Phase 7 to create the environment variables and sit
 
 If secrets were identified in Phase 2.3, ask the user now whether they want to use Azure Key Vault. This decision must happen before Phase 4 so the implementation plan can show the chosen secret management approach.
 
-Use `AskUserQuestion`:
+Ask the user directly:
 
 | Question | Options |
 |----------|---------|
@@ -262,7 +266,7 @@ Record the user's choice — it will be shown in the HTML plan (Phase 4) and exe
 
 ### 2.4 Confirm with User
 
-If the requirements are ambiguous, use `AskUserQuestion` to clarify:
+If the requirements are ambiguous, ask the user directly to clarify:
 
 | Question | Context |
 |----------|---------|
@@ -371,7 +375,7 @@ Do not restate the per-server-logic breakdown, rationale, role assignments, or f
 
 ### 4.4 Confirm with User
 
-Use `AskUserQuestion`:
+Ask the user directly:
 
 | Question | Options |
 |----------|---------|
@@ -824,7 +828,7 @@ The script outputs a JSON array of Key Vaults (`name`, `resourceGroup`, `locatio
 
 If Key Vaults were found, present the list and ask which one to use:
 
-Use `AskUserQuestion`:
+Ask the user directly:
 
 | Question | Context |
 |----------|---------|
@@ -832,7 +836,7 @@ Use `AskUserQuestion`:
 
 If **no Key Vaults are found**, ask the user how to proceed:
 
-Use `AskUserQuestion`:
+Ask the user directly:
 
 | Question | Options |
 |----------|---------|
@@ -840,7 +844,7 @@ Use `AskUserQuestion`:
 
 **If "Create a new Key Vault"**: Ask for a vault name, resource group, and location, then create it:
 
-Use `AskUserQuestion`:
+Ask the user directly:
 
 | Question | Context |
 |----------|---------|
@@ -1018,7 +1022,7 @@ Server logic creates the backend — but without frontend code to call it, the e
 
 ### 9.1 Ask User About Integration Scope
 
-Use `AskUserQuestion`:
+Ask the user directly:
 
 | Question | Options |
 |----------|---------|
@@ -1032,7 +1036,7 @@ Use the reference below for the frontend integration approach, examples, and fra
 
 > Reference: `${CLAUDE_PLUGIN_ROOT}/skills/add-server-logic/references/frontend-integration-reference.md`
 
-Based on the Explore agent's findings from Phase 1.4 and the approved plan, choose the integration approach from that reference and apply it consistently across all server logic endpoints being wired into the frontend.
+Based on the findings from Phase 1.4 and the approved plan, choose the integration approach from that reference and apply it consistently across all server logic endpoints being wired into the frontend.
 
 ### 9.3 Create or Update Frontend Integration
 
@@ -1145,7 +1149,7 @@ Present a summary of everything that was done:
 
 ### 11.3 Ask to Deploy
 
-Use `AskUserQuestion`:
+Ask the user directly:
 
 | Question | Options |
 |----------|---------|
@@ -1153,7 +1157,7 @@ Use `AskUserQuestion`:
 
 **If "Yes, deploy now"**: Invoke the `/deploy-site` skill to deploy the site.
 
-After deployment succeeds, use `AskUserQuestion`:
+After deployment succeeds, ask the user directly:
 
 | Question | Options |
 |----------|---------|
@@ -1188,7 +1192,7 @@ After deployment (or if skipped), remind the user:
 
 ### Throughout All Phases
 
-- **Use TaskCreate/TaskUpdate** to track progress at every phase
+- **Use `update_plan`** to track progress at every phase
 - **Always fetch Microsoft Learn docs** in Phase 3 before writing code — the docs are the source of truth
 - **Ask for user confirmation** at key decision points
 - **Commit at milestones** — after server logic code, table permissions (if any), secrets/environment variables (if any), site settings, and frontend integration (if any)
@@ -1212,7 +1216,7 @@ Do not treat this skill file as the canonical SDK reference. The Phase 3 Microso
 
 ### Progress Tracking
 
-Before starting Phase 1, create a task list with all phases using `TaskCreate`:
+Before starting Phase 1, create a plan with all phases using `update_plan`:
 
 | Task subject | activeForm | Description |
 |-------------|------------|-------------|
@@ -1228,7 +1232,7 @@ Before starting Phase 1, create a task list with all phases using `TaskCreate`:
 | Verify and test guidance | Validating and providing test guidance | Final validation, API URLs, CSRF token instructions, testing guide |
 | Review and deploy | Reviewing summary and deploying | Present summary, ask about deployment, provide post-deploy guidance |
 
-Mark each task `in_progress` when starting it and `completed` when done via `TaskUpdate`. Use `TaskList` between phase transitions and before the final summary to confirm there are no incomplete work items left.
+Mark each phase `in_progress` when starting it and `completed` when done via `update_plan`. Review the current plan between phase transitions and before the final summary to confirm there are no incomplete work items left.
 
 ---
 

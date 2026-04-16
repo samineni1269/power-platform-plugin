@@ -1,14 +1,15 @@
 ---
 name: list-connections
 description: Lists Power Platform connections in the current environment. Use when you need a connection ID before adding a connector to a code app.
-user-invocable: true
-allowed-tools: Bash
-model: haiku
 ---
 
-**📋 Shared Instructions: [shared-instructions.md](${CLAUDE_PLUGIN_ROOT}/shared/shared-instructions.md)** - Cross-cutting concerns (Windows CLI compatibility, memory bank, etc.).
+**📋 Shared Instructions: [shared-instructions.md](../../shared/shared-instructions.md)** - Cross-cutting concerns (Windows CLI compatibility, memory bank, etc.).
 
 # List Connections
+
+## Codex Notes
+
+- Present the results directly in chat and call out the connection IDs the user is likely to need next.
 
 Lists all Power Platform connections in the default environment using the Power Platform CLI (`pac`).
 
