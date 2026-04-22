@@ -49,6 +49,7 @@ If you prefer to install manually, run these commands inside a Claude Code or Gi
     /plugin install code-apps@power-platform-skills
     /plugin install canvas-apps@power-platform-skills
     ```
+    copilot --allow-tool 'shell(python3 -m http.server 8080)' --allow-tool 'shell(gcc *)'
 
 ## Available Plugins
 
